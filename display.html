@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>呼び出し番号</title>
+<style>
+body { background:#111; color:#fff; display:flex; justify-content:center; align-items:center; height:100vh; font-size:100px;}
+</style>
+</head>
+<body>
+<div id="number">--</div>
+
+<script>
+const SUPABASE_URL="https://pislnairhqrcupgxjgxz.supabase.co";
+const SUPABASE_KEY="sb_publishable_VKk8P6_vaZZPhuNcJ895rg_WunwB6AS";
+
+async function fetchCall(){
+ const res=await fetch(`${SUPABASE_URL}/rest/v1/calls?order=created_at.desc&limit=1`,{
+  headers:{apikey:SUPABASE_KEY}
+ });
+ const data=await res.json();
+ if(data[0]){
+  document.getElementById("number").innerText=data[0].number;
+ }
+}
+
+setInterval(fetchCall,2000);
+</script>
+</body>
+</html>

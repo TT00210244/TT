@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文化祭 食券注文画面</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --panel:#f6f6f6;
+      --text:#111111;
+      --muted:#666666;
+      --border:#dedede;
+      --accent:#ff6a00;
+      --accent2:#111111;
+      --success:#0a7a2f;
+      --danger:#c62828;
+      --shadow: 0 12px 30px rgba(0,0,0,.08);
+      --radius: 24px;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%; margin:0; font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif; background:var(--bg); color:var(--text);}
+    body{overflow:hidden;}
+
+    .app{
+      height:100vh;
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+    }
+
+    header{
+      padding:18px 24px 12px;
+      border-bottom:1px solid var(--border);
+      background:linear-gradient(180deg,#fff,#fafafa);
+    }
+    .header-row{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:16px;
+    }
+    .title{
+      font-size: clamp(28px, 3vw, 44px);
+      font-weight:900;
+      letter-spacing:.02em;
+      margin:0;
+    }
+    .subtitle{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size: clamp(16px, 1.3vw, 20px);
+      font-weight:700;
+    }
+    .status-pill{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding:12px 16px;
+      border-radius:999px;
+      background:#111;
+      color:#fff;
+      font-size:18px;
+      font-weight:800;
+      white-space:nowrap;
+      box-shadow: var(--shadow);
+    }
+    .status-pill .dot{
+      width:14px;height:14px;border-radius:50%;background:#2ecc71;
+      box-shadow:0 0 0 4px rgba(46,204,113,.18);
+    }
+
+    main{
+      display:grid;
+      grid-template-columns: 1.55fr .95fr;
+      gap:18px;
+      padding:18px;
+      min-height:0;
+    }
+
+    .menu-panel, .cart-panel{
+      background:var(--panel);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      min-height:0;
+      overflow:hidden;
+    }
+
+    .panel-head{
+      padding:18px 20px 12px;
+      border-bottom:1px solid var(--border);
+      background:#fff;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .panel-title{
+      font-size: clamp(22px, 2vw, 32px);
+      font-weight:900;
+      margin:0;
+    }
+    .panel-note{
+      font-size:16px;
+      color:var(--muted);
+      font-weight:700;
+    }
+
+    .menu-list{
+      height:100%;
+      overflow:auto;
+      padding:18px;
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap:16px;
+      align-content:start;
+    }
+
+    .item-card{
+      border:2px solid #fff;
+      background:#fff;
+      border-radius:22px;
+      overflow:hidden;
+      cursor:pointer;
+      display:flex;
+      flex-direction:column;
+      min-height: 260px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.06);
+      transition: transform .08s ease, border-color .08s ease, opacity .2s ease;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .item-card:active{transform:scale(.985)}
+    .item-card:hover{border-color:#ffd7bf}
+    .item-card.soldout{
+      opacity:.46;
+      cursor:not-allowed;
+      filter: grayscale(1);
+    }
+    .item-image{
+      height:150px;
+      background: #f2f2f2;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    .item-image img{
+      width:100%;
+      height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .item-body{
+      padding:14px 14px 16px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .item-name{
+      font-size: clamp(20px, 1.8vw, 28px);
+      font-weight:900;
+      line-height:1.12;
+      margin:0;
+    }
+    .item-price{
+      font-size: clamp(18px, 1.6vw, 26px);
+      font-weight:900;
+      color:var(--accent);
+    }
+    .item-stock{
+      margin-top:auto;
+      font-size:16px;
+      font-weight:800;
+      color:var(--muted);
+    }
+    .soldout-badge{
+      display:inline-flex;
+      width:fit-content;
+      align-items:center;
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:16px;
+      font-weight:900;
+      color:#fff;
+      background:var(--danger);
+    }
+
+    .cart-panel{
+      display:grid;
+      grid-template-rows:auto 1fr auto;
+      min-width:0;
+    }
+    .cart-list{
+      padding:18px;
+      overflow:auto;
+      min-height:0;
+    }
+    .cart-empty{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      height:100%;
+      color:var(--muted);
+      font-size:clamp(18px, 1.6vw, 24px);
+      font-weight:800;
+      text-align:center;
+      padding:24px;
+    }
+
+    .cart-row{
+      background:#fff;
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:14px;
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:12px;
+      align-items:center;
+      margin-bottom:12px;
+    }
+    .cart-name{
+      font-size: clamp(20px, 1.8vw, 28px);
+      font-weight:900;
+      margin:0 0 8px 0;
+      line-height:1.1;
+    }
+    .cart-meta{
+      font-size:18px;
+      color:var(--muted);
+      font-weight:800;
+    }
+    .qty-controls{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .qty-btn{
+      width:56px;
+      height:56px;
+      border:none;
+      border-radius:16px;
+      font-size:30px;
+      font-weight:900;
+      color:#fff;
+      background:var(--accent2);
+      cursor:pointer;
+      box-shadow:0 8px 16px rgba(0,0,0,.12);
+    }
+    .qty-btn.minus{background:#444}
+    .qty-btn:active{transform:scale(.98)}
+    .qty-value{
+      min-width:64px;
+      text-align:center;
+      font-size:28px;
+      font-weight:900;
+    }
+
+    .summary{
+      padding:16px 18px 18px;
+      border-top:1px solid var(--border);
+      background:#fff;
+    }
+    .summary-line{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      align-items:center;
+      font-size:clamp(18px, 1.5vw, 24px);
+      font-weight:900;
+      margin-bottom:10px;
+    }
+    .summary-total{
+      font-size: clamp(28px, 2.6vw, 42px);
+      color:var(--accent);
+    }
+
+    .bottom-bar{
+      padding: 0 18px 18px;
+    }
+    .order-btn{
+      width:100%;
+      border:none;
+      border-radius:24px;
+      background: linear-gradient(180deg, #ff7c1a, #ff5d00);
+      color:#fff;
+      font-size: clamp(28px, 3vw, 48px);
+      font-weight: 1000;
+      letter-spacing:.04em;
+      padding: 22px 18px;
+      cursor:pointer;
+      box-shadow: 0 14px 34px rgba(255,106,0,.28);
+      transition: transform .08s ease, filter .2s ease;
+    }
+    .order-btn:active{transform:scale(.99)}
+    .order-btn:disabled{
+      cursor:not-allowed;
+      filter:grayscale(.45) brightness(.92);
+      box-shadow:none;
+      opacity:.7;
+    }
+
+    .toast{
+      position:fixed;
+      top:18px;
+      left:50%;
+      transform:translateX(-50%);
+      background:#111;
+      color:#fff;
+      padding:14px 18px;
+      border-radius:999px;
+      font-weight:800;
+      font-size:18px;
+      box-shadow:var(--shadow);
+      z-index:50;
+      opacity:0;
+      pointer-events:none;
+      transition:opacity .2s ease, transform .2s ease;
+    }
+    .toast.show{
+      opacity:1;
+      transform:translateX(-50%) translateY(0);
+    }
+
+    .overlay{
+      position:fixed;
+      inset:0;
+      background:rgba(255,255,255,.96);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:100;
+      padding:24px;
+    }
+    .overlay.show{display:flex;}
+    .done-card{
+      width:min(860px, 94vw);
+      background:#111;
+      color:#fff;
+      border-radius:32px;
+      padding:40px 28px;
+      text-align:center;
+      box-shadow:0 20px 60px rgba(0,0,0,.22);
+    }
+    .done-title{
+      font-size:clamp(36px, 5vw, 72px);
+      margin:0 0 12px;
+      font-weight:1000;
+    }
+    .done-sub{
+      font-size:clamp(18px, 2vw, 30px);
+      color:#ddd;
+      margin:0;
+      font-weight:800;
+    }
+    .done-check{
+      width:120px;
+      height:120px;
+      margin:0 auto 20px;
+      border-radius:50%;
+      background:linear-gradient(180deg,#fff,#f2f2f2);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:var(--success);
+      font-size:72px;
+      font-weight:1000;
+    }
+
+    .loading{
+      opacity:.7;
+      pointer-events:none;
+    }
+
+    @media (max-width: 1100px){
+      body{overflow:auto;}
+      .app{height:auto; min-height:100vh;}
+      main{grid-template-columns:1fr; overflow:visible;}
+      .cart-panel{min-height:500px;}
+      .menu-list{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <div class="overlay" id="doneOverlay" aria-hidden="true">
+    <div class="done-card">
+      <div class="done-check">✓</div>
+      <h1 class="done-title">ありがとうございました</h1>
+      <p class="done-sub">ご注文を受け付けました。次の方へお進みください。</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <header>
+      <div class="header-row">
+        <div>
+          <h1 class="title">文化祭 注文画面</h1>
+          <p class="subtitle">タップで追加、+ / - で数量変更、最後に「注文する」を押してください。</p>
+        </div>
+        <div class="status-pill"><span class="dot"></span><span id="liveState">受付中</span></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="menu-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">商品一覧</h2>
+            <div class="panel-note">タップで1つ追加</div>
+          </div>
+          <div class="panel-note" id="menuCount">0 商品</div>
+        </div>
+        <div class="menu-list" id="menuList"></div>
+      </section>
+
+      <section class="cart-panel">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">注文カート</h2>
+            <div class="panel-note">数量を調整できます</div>
+          </div>
+          <div class="panel-note" id="cartCount">0 点</div>
+        </div>
+        <div class="cart-list" id="cartList">
+          <div class="cart-empty" id="emptyCart">商品をタップしてカートに入れてください。</div>
+        </div>
+        <div class="summary">
+          <div class="summary-line"><span>合計点数</span><span id="totalQty">0</span></div>
+          <div class="summary-line"><span>合計金額</span><span class="summary-total" id="totalPrice">¥0</span></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="bottom-bar">
+      <button class="order-btn" id="orderBtn">注文する</button>
+    </div>
+  </div>
+
+  <script>
+    // ======= ここをSupabaseの情報に置き換えてください =======
+    const SUPABASE_URL = "https://pislnairhqrcupgxjgxz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_VKk8P6_vaZZPhuNcJ895rg_WunwB6AS";
+    const SUPABASE_TABLE = "orders";
+    // ===========================================================
+
+    const currency = new Intl.NumberFormat('ja-JP', { style: 'currency', currency: 'JPY', maximumFractionDigits: 0 });
+    const state = {
+      products: [
+        { id: 1, name: "焼きそば", price: 400, stock: 18, emoji: "🍜", color: "#fff4e8" },
+        { id: 2, name: "たこ焼き", price: 500, stock: 12, emoji: "🐙", color: "#fff1f1" },
+        { id: 3, name: "フランクフルト", price: 300, stock: 0, emoji: "🌭", color: "#f4f4f4" },
+        { id: 4, name: "からあげ", price: 450, stock: 10, emoji: "🍗", color: "#fff7e6" },
+        { id: 5, name: "ポテト", price: 250, stock: 20, emoji: "🍟", color: "#fff9dd" },
+        { id: 6, name: "ドリンク", price: 200, stock: 30, emoji: "🥤", color: "#eef6ff" }
+      ],
+      cart: {}
+    };
+
+    const menuList = document.getElementById('menuList');
+    const cartList = document.getElementById('cartList');
+    const emptyCart = document.getElementById('emptyCart');
+    const totalQtyEl = document.getElementById('totalQty');
+    const totalPriceEl = document.getElementById('totalPrice');
+    const cartCountEl = document.getElementById('cartCount');
+    const menuCountEl = document.getElementById('menuCount');
+    const orderBtn = document.getElementById('orderBtn');
+    const toast = document.getElementById('toast');
+    const doneOverlay = document.getElementById('doneOverlay');
+    const liveState = document.getElementById('liveState');
+
+    function productImageData(name, emoji, bg){
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+          <rect width="800" height="500" rx="36" fill="${bg}"/>
+          <circle cx="640" cy="110" r="78" fill="rgba(255,255,255,.6)"/>
+          <circle cx="680" cy="160" r="42" fill="rgba(255,255,255,.45)"/>
+          <text x="70" y="190" font-size="140" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">${emoji}</text>
+          <text x="70" y="320" font-size="54" font-weight="800" font-family="Arial, sans-serif" fill="#111">${name}</text>
+        </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    function showToast(message){
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => toast.classList.remove('show'), 1400);
+    }
+
+    function addToCart(id, qty = 1){
+      const product = state.products.find(p => p.id === id);
+      if (!product || product.stock <= 0) {
+        showToast('売り切れです');
+        return;
+      }
+      const current = state.cart[id] || 0;
+      const next = Math.min(current + qty, product.stock);
+      state.cart[id] = next;
+      render();
+    }
+
+    function changeQty(id, delta){
+      const product = state.products.find(p => p.id === id);
+      if (!product) return;
+      const current = state.cart[id] || 0;
+      const next = current + delta;
+      if (next <= 0) {
+        delete state.cart[id];
+      } else {
+        state.cart[id] = Math.min(next, product.stock);
+      }
+      render();
+    }
+
+    function calcTotals(){
+      let qty = 0;
+      let price = 0;
+      const items = [];
+      for (const [idStr, count] of Object.entries(state.cart)) {
+        const id = Number(idStr);
+        const product = state.products.find(p => p.id === id);
+        if (!product || count <= 0) continue;
+        qty += count;
+        price += product.price * count;
+        items.push({
+          product_id: product.id,
+          name: product.name,
+          price: product.price,
+          quantity: count,
+          subtotal: product.price * count
+        });
+      }
+      return { qty, price, items };
+    }
+
+    function renderMenu(){
+      menuList.innerHTML = '';
+      state.products.forEach(product => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'item-card' + (product.stock <= 0 ? ' soldout' : '');
+        card.disabled = product.stock <= 0;
+        card.setAttribute('aria-label', `${product.name} ${product.stock <= 0 ? '売り切れ' : '追加'}`);
+        card.innerHTML = `
+          <div class="item-image"><img alt="${product.name}" src="${productImageData(product.name, product.emoji, product.color)}"></div>
+          <div class="item-body">
+            <h3 class="item-name">${product.name}</h3>
+            <div class="item-price">${currency.format(product.price)}</div>
+            <div class="item-stock">${product.stock <= 0 ? '<span class="soldout-badge">売り切れ</span>' : `在庫 ${product.stock}`}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => addToCart(product.id, 1));
+        menuList.appendChild(card);
+      });
+      menuCountEl.textContent = `${state.products.length} 商品`;
+    }
+
+    function renderCart(){
+      const { qty, price, items } = calcTotals();
+      totalQtyEl.textContent = qty;
+      totalPriceEl.textContent = currency.format(price);
+      cartCountEl.textContent = `${qty} 点`;
+
+      orderBtn.disabled = qty === 0;
+
+      if (items.length === 0) {
+        emptyCart.style.display = 'flex';
+        cartList.innerHTML = '';
+        cartList.appendChild(emptyCart);
+        return;
+      }
+
+      emptyCart.style.display = 'none';
+      cartList.innerHTML = '';
+      items.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'cart-row';
+        row.innerHTML = `
+          <div>
+            <div class="cart-name">${item.name}</div>
+            <div class="cart-meta">${currency.format(item.price)} × ${item.quantity} = ${currency.format(item.subtotal)}</div>
+          </div>
+          <div class="qty-controls">
+            <button class="qty-btn minus" aria-label="${item.name} を1減らす">−</button>
+            <div class="qty-value">${item.quantity}</div>
+            <button class="qty-btn plus" aria-label="${item.name} を1増やす">+</button>
+          </div>
+        `;
+        row.querySelector('.minus').addEventListener('click', () => changeQty(item.product_id, -1));
+        row.querySelector('.plus').addEventListener('click', () => changeQty(item.product_id, 1));
+        cartList.appendChild(row);
+      });
+    }
+
+    function render(){
+      renderMenu();
+      renderCart();
+    }
+
+    async function submitOrderToSupabase(orderData){
+      const urlOk = SUPABASE_URL && !SUPABASE_URL.includes('YOUR-PROJECT');
+      const keyOk = SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.includes('YOUR_ANON_KEY');
+      if (!urlOk || !keyOk) {
+        // デモ用: Supabase未設定でもUI確認できるようにする
+        return { ok: true, demo: true };
+      }
+
+      const endpoint = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/${SUPABASE_TABLE}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'apikey': SUPABASE_ANON_KEY,
+          'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        },
+        body: JSON.stringify([orderData])
+      });
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Supabase error: ${res.status} ${text}`);
+      }
+      return { ok: true, demo: false };
+    }
+
+    async function placeOrder(){
+      const { qty, price, items } = calcTotals();
+      if (qty === 0) return;
+
+      orderBtn.disabled = true;
+      liveState.textContent = '送信中';
+      document.body.classList.add('loading');
+
+      const orderData = {
+        items,
+        total_amount: price,
+        item_count: qty,
+        status: 'received',
+        created_at: new Date().toISOString()
+      };
+
+      try{
+        await submitOrderToSupabase(orderData);
+
+        // 在庫を減らす（画面上の状態）
+        items.forEach(item => {
+          const product = state.products.find(p => p.id === item.product_id);
+          if (product) product.stock = Math.max(0, product.stock - item.quantity);
+        });
+
+        state.cart = {};
+        render();
+
+        doneOverlay.classList.add('show');
+        doneOverlay.setAttribute('aria-hidden', 'false');
+        liveState.textContent = '完了';
+
+        setTimeout(() => {
+          doneOverlay.classList.remove('show');
+          doneOverlay.setAttribute('aria-hidden', 'true');
+          liveState.textContent = '受付中';
+        }, 2200);
+      }catch(err){
+        console.error(err);
+        showToast('注文の送信に失敗しました');
+        liveState.textContent = '受付エラー';
+      }finally{
+        document.body.classList.remove('loading');
+        render();
+      }
+    }
+
+    orderBtn.addEventListener('click', placeOrder);
+
+    render();
+  </script>
+</body>
+</html>

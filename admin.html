@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>管理者画面</title>
+<style>
+body { font-family: sans-serif; margin:0; padding:20px; background:#111; color:#fff;}
+h1 { font-size:32px;}
+input, button { font-size:18px; margin:5px;}
+.card { border:1px solid #555; padding:10px; margin:10px 0;}
+</style>
+</head>
+<body>
+<h1>管理者画面</h1>
+
+<h2>商品追加</h2>
+<input id="name" placeholder="商品名">
+<input id="price" type="number" placeholder="価格">
+<input id="stock" type="number" placeholder="在庫">
+<button onclick="addProduct()">追加</button>
+
+<h2>商品一覧</h2>
+<div id="products"></div>
+
+<script>
+const SUPABASE_URL = "https://pislnairhqrcupgxjgxz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_VKk8P6_vaZZPhuNcJ895rg_WunwB6AS";
+
+async function fetchProducts(){
+ const res = await fetch(`${SUPABASE_URL}/rest/v1/products`, {
+  headers: {apikey: SUPABASE_KEY}
+ });
+ const data = await res.json();
+ const el = document.getElementById("products");
+ el.innerHTML="";
+ data.forEach(p=>{
+  el.innerHTML += `
+  <div class="card">
+    ${p.name} - ¥${p.price} (在庫:${p.stock})
+    <button onclick="updateStock(${p.id}, -1)">-</button>
+    <button onclick="updateStock(${p.id}, 1)">+</button>
+  </div>`;
+ });
+}
+
+async function addProduct(){
+ await fetch(`${SUPABASE_URL}/rest/v1/products`,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:SUPABASE_KEY
+  },
+  body:JSON.stringify({
+   name:document.getElementById("name").value,
+   price:Number(document.getElementById("price").value),
+   stock:Number(document.getElementById("stock").value)
+  })
+ });
+ fetchProducts();
+}
+
+async function updateStock(id, diff){
+ const res = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${id}`,{
+  headers:{apikey:SUPABASE_KEY}
+ });
+ const [p]=await res.json();
+ await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.${id}`,{
+  method:"PATCH",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:SUPABASE_KEY
+  },
+  body:JSON.stringify({stock:p.stock+diff})
+ });
+ fetchProducts();
+}
+
+fetchProducts();
+</script>
+</body>
+</html>

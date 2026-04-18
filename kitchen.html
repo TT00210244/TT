@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>注文一覧</title>
+<style>
+body { background:#000; color:#fff; font-family:sans-serif;}
+.order { border:1px solid #444; margin:10px; padding:10px;}
+button { font-size:18px;}
+</style>
+</head>
+<body>
+<h1>注文一覧</h1>
+<div id="orders"></div>
+
+<script>
+const SUPABASE_URL="https://pislnairhqrcupgxjgxz.supabase.co";
+const SUPABASE_KEY="sb_publishable_VKk8P6_vaZZPhuNcJ895rg_WunwB6AS";
+
+async function fetchOrders(){
+ const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?status=eq.pending`,{
+  headers:{apikey:SUPABASE_KEY}
+ });
+ const data = await res.json();
+ const el=document.getElementById("orders");
+ el.innerHTML="";
+ data.forEach(o=>{
+  el.innerHTML+=`
+  <div class="order">
+   番号: ${o.id}<br>
+   合計: ¥${o.total_amount}<br>
+   <button onclick="complete(${o.id})">完成</button>
+  </div>`;
+ });
+}
+
+async function complete(id){
+ await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`,{
+  method:"PATCH",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:SUPABASE_KEY
+  },
+  body:JSON.stringify({status:"done"})
+ });
+ await fetch(`${SUPABASE_URL}/rest/v1/calls`,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   apikey:SUPABASE_KEY
+  },
+  body:JSON.stringify({number:id})
+ });
+ fetchOrders();
+}
+
+setInterval(fetchOrders,2000);
+fetchOrders();
+</script>
+</body>
+</html>
